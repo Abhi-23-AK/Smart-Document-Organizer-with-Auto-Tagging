@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}My Documents — SmartDoc AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>My Documents</h1>
+  <p>Manage and organize your AI-indexed documentation repository.</p>
+</div>
+
+<div class="card no-hover" style="margin-bottom:2rem;padding:1.25rem;">
+  <form method="get" class="search-bar">
+    <div class="search-input-wrapper">
+      <span class="material-symbols-outlined">search</span>
+      <input type="text" name="q" value="{{ search_query }}" class="form-input" placeholder="Search by filename, tags, or content..." id="search-input">
+    </div>
+    <select name="category" onchange="this.form.submit()" id="category-filter">
+      <option value="">All Categories</option>
+      {% for cat in categories %}<option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Search</button>
+    {% if search_query or category_filter %}<a href="{% url 'documents' %}" class="btn btn-outline btn-sm">Clear</a>{% endif %}
+  </form>
+</div>
+
+{% if documents %}
+<div class="doc-grid">
+  {% for doc in documents %}
+  <div class="card doc-grid-card">
+    <div class="card-header">
+      <div class="doc-icon {% if doc.file_extension == 'pdf' %}pdf{% elif doc.file_extension == 'docx' %}docx{% elif doc.file_extension in 'png,jpg,jpeg' %}img{% else %}default{% endif %}" style="width:48px;height:48px;">
+        <span class="material-symbols-outlined" style="font-size:1.5rem;">{% if doc.file_extension == 'pdf' %}picture_as_pdf{% elif doc.file_extension == 'docx' %}description{% elif doc.file_extension in 'png,jpg,jpeg' %}image{% else %}draft{% endif %}</span>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <h3 style="font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="{{ doc.original_name }}">{{ doc.original_name }}</h3>
+        <div class="doc-category {{ doc.category|lower }}" style="display:inline-block;margin-top:.25rem;">
+          {{ doc.category }}
+          {% if doc.confidence < 0.5 %}
+          <span class="material-symbols-outlined" style="font-size:0.9rem; vertical-align:middle; color:#b8860b;" title="Low confidence prediction">warning</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="tags-container" style="max-height:60px;overflow:hidden;">
+        {% for tag in doc.tags|slice:":5" %}<span class="tag-chip">{{ tag }}</span>{% endfor %}
+        {% if doc.tags|length > 5 %}<span class="tag-chip" style="background:none;border:1px solid var(--outline-variant);color:var(--outline);">+{{ doc.tags|length|add:"-5" }} more</span>{% endif %}
+      </div>
+    </div>
+    <div class="card-footer">
+      <div style="font-size:.75rem;color:var(--outline);">{{ doc.uploaded_at|date:"M d, Y" }}</div>
+      <div style="display:flex;gap:.5rem;">
+        <a href="{% url 'document_detail' doc.pk %}" class="btn btn-icon btn-outline" title="View"><span class="material-symbols-outlined">visibility</span></a>
+        <form action="{% url 'document_delete' doc.pk %}" method="post" class="delete-form" onsubmit="return confirm('Delete this document?')">{% csrf_token %}
+          <button type="submit" class="btn btn-icon btn-outline" style="color:var(--error);border-color:var(--error-container);" title="Delete"><span class="material-symbols-outlined">delete</span></button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card empty-state">
+  <span class="material-symbols-outlined">search_off</span>
+  <h3>No documents found</h3>
+  {% if search_query or category_filter %}
+  <p>Try adjusting your search or filters.</p>
+  <a href="{% url 'documents' %}" class="btn btn-outline btn-sm" style="margin-top:1rem;">Reset Filters</a>
+  {% else %}
+  <p>Upload your first document to get started.</p>
+  <a href="{% url 'upload' %}" class="btn btn-primary btn-sm" style="margin-top:1rem;">Upload Document</a>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

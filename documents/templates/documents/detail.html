@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}{{ document.original_name }} — SmartDoc AI{% endblock %}
+{% block content %}
+<div class="detail-header">
+  <a href="{% url 'documents' %}" class="back-btn" title="Back">
+    <span class="material-symbols-outlined">arrow_back</span>
+  </a>
+  <div style="flex:1;">
+    <h1 style="font-size:1.5rem;">{{ document.original_name }}</h1>
+    <p style="color:var(--outline);font-size:.9rem;">{{ document.uploaded_at|date:"F d, Y · H:i" }} · {{ document.file_size_display }}</p>
+  </div>
+  <div style="display:flex;gap:.75rem;">
+    <a href="{{ document.file.url }}" target="_blank" class="btn btn-outline btn-sm">
+      <span class="material-symbols-outlined">download</span> Download
+    </a>
+    <form action="{% url 'document_delete' document.pk %}" method="post" class="delete-form" onsubmit="return confirm('Delete this document?')">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger btn-sm"><span class="material-symbols-outlined">delete</span> Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="card no-hover">
+    <div class="section-header"><h3><span class="material-symbols-outlined">psychology</span> Gemini AI Intelligence</h3></div>
+    <div style="margin-top:1rem;">
+      <div class="ai-results card no-hover" style="box-shadow:none;border:1px solid var(--outline-variant);">
+        <div class="result-row">
+          <span class="result-label">Classification</span>
+          <span class="result-value doc-category {{ document.category|lower }}">{{ document.get_category_display }}</span>
+        </div>
+        {% if document.confidence < 0.5 %}
+        <div class="alert alert-warning" style="margin-top: 1rem;">
+          <span class="material-symbols-outlined">warning</span>
+          <strong>Low Confidence:</strong> Gemini AI is not very certain about this classification. 
+          The text may be noisy or the document type is unusual.
+        </div>
+        {% endif %}
+        <div class="result-row" style="flex-direction:column;align-items:flex-start;">
+          <div style="display:flex;justify-content:space-between;width:100%;">
+            <span class="result-label">Confidence</span>
+            <span class="result-value">{{ document.confidence_percent }}</span>
+          </div>
+          <div class="confidence-bar"><div class="fill" id="confidence-fill" data-width="{{ document.confidence }}"></div></div>
+        </div>
+      </div>
+
+      {% if document.summary %}
+      <div style="margin-top:1.5rem;">
+        <span class="label-sm">AI Summary</span>
+        <div style="margin-top:.5rem;padding:1rem;background:var(--surface-variant);border-radius:0.75rem;font-size:.9rem;line-height:1.6;color:var(--on-surface-variant);">
+          {{ document.summary }}
+        </div>
+      </div>
+      {% endif %}
+
+      <div style="margin-top:1.5rem;">
+        <span class="label-sm">Extracted Tags</span>
+        <div class="tags-container" style="margin-top:.5rem;">
+          {% for tag in document.tags %}<span class="tag-chip">{{ tag }}</span>{% empty %}
+          <p style="color:var(--outline);font-size:.85rem;">No tags identified.</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card no-hover" style="display:flex;flex-direction:column;">
+    <div class="section-header"><h3><span class="material-symbols-outlined">visibility</span> Content Preview</h3></div>
+    <div class="text-preview" style="flex:1;max-height:none;min-height:400px;">
+      {% if document.extracted_text %}{{ document.extracted_text }}{% else %}
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;opacity:.4;">
+        <span class="material-symbols-outlined" style="font-size:3rem;">text_snippet</span>
+        <p>No text could be extracted from this file.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const fill = document.getElementById('confidence-fill');
+  if (fill) setTimeout(() => { fill.style.width = (fill.getAttribute('data-width') * 100) + '%'; }, 300);
+});
+</script>
+{% endblock %}

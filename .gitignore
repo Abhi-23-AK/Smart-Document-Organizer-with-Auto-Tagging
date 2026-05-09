@@ -1,0 +1,27 @@
+# ──────────────────────────────────────────────────
+# SmartDoc AI — Git Ignore
+# ──────────────────────────────────────────────────
+
+# Environment secrets — NEVER commit this
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# Django
+db.sqlite3
+staticfiles/
+media/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

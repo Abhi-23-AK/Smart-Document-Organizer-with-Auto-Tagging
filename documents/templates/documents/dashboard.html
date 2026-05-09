@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — SmartDoc AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Welcome back, {{ request.user.username }}</h1>
+  <p>Here's what's happening with your workspace today.</p>
+</div>
+
+<div class="stats-grid">
+  <div class="card stat-card" id="stat-total">
+    <div class="stat-icon blue"><span class="material-symbols-outlined">description</span></div>
+    <div class="stat-value">{{ total_docs }}</div>
+    <div class="stat-label">Total Documents</div>
+  </div>
+  <div class="card stat-card" id="stat-categories">
+    <div class="stat-icon teal"><span class="material-symbols-outlined">category</span></div>
+    <div class="stat-value">{{ category_count }}</div>
+    <div class="stat-label">Categories</div>
+  </div>
+  <div class="card stat-card" id="stat-recent">
+    <div class="stat-icon pink"><span class="material-symbols-outlined">history</span></div>
+    <div class="stat-value">{{ recent_count }}</div>
+    <div class="stat-label">Recently Uploaded</div>
+  </div>
+  <div class="card stat-card" id="stat-ai">
+    <div class="stat-icon sky"><span class="material-symbols-outlined">psychology</span></div>
+    <div class="stat-value">{{ ai_processed }}</div>
+    <div class="stat-label">AI Processed</div>
+  </div>
+</div>
+
+<div class="content-grid">
+  <div class="card no-hover">
+    <div class="section-header">
+      <h3><span class="material-symbols-outlined">schedule</span> Recently Uploaded Files</h3>
+      <a href="{% url 'documents' %}" class="btn btn-sm btn-outline">View All</a>
+    </div>
+    {% if recent_uploads %}
+    <div class="doc-list">
+      {% for doc in recent_uploads %}
+      <a href="{% url 'document_detail' doc.pk %}" class="doc-item">
+        <div class="doc-icon {% if doc.file_extension == 'pdf' %}pdf{% elif doc.file_extension == 'docx' %}docx{% elif doc.file_extension in 'png,jpg,jpeg' %}img{% else %}default{% endif %}">
+          <span class="material-symbols-outlined">{% if doc.file_extension == 'pdf' %}picture_as_pdf{% elif doc.file_extension == 'docx' %}description{% elif doc.file_extension in 'png,jpg,jpeg' %}image{% else %}draft{% endif %}</span>
+        </div>
+        <div class="doc-info">
+          <div class="doc-name">{{ doc.original_name }}</div>
+          <div class="doc-meta">{{ doc.uploaded_at|date:"M d, Y" }} · {{ doc.file_size_display }}</div>
+        </div>
+        <div class="doc-category {{ doc.category|lower }}">{{ doc.category }}</div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <span class="material-symbols-outlined">upload_file</span>
+      <h3>No documents yet</h3>
+      <p>Start by uploading your first document.</p>
+      <a href="{% url 'upload' %}" class="btn btn-primary btn-sm" style="margin-top:1rem;">Upload Now</a>
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card insight-card" style="margin-bottom:1.5rem;">
+      <h3 style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;">
+        <span class="material-symbols-outlined">tips_and_updates</span> AI Insights
+      </h3>
+      <p>"You have uploaded more documents recently. Your top category is <strong>{{ categories.0.category|default:"None" }}</strong>. Would you like me to create a comparison matrix?"</p>
+    </div>
+
+    <div class="card no-hover">
+      <h3 style="margin-bottom:1rem;">Browse Categories</h3>
+      <div class="category-grid">
+        {% for cat in categories %}
+        <a href="{% url 'documents' %}?category={{ cat.category }}" class="category-card card no-hover" style="padding:1rem;">
+          <div class="cat-name">{{ cat.category }}</div>
+          <div class="cat-count">{{ cat.count }} files</div>
+        </a>
+        {% empty %}
+        <p style="font-size:.85rem;color:var(--outline);">No categories yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

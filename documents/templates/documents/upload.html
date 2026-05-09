@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}Upload Document — SmartDoc AI{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Upload Document</h1>
+  <p>Effortlessly process your documents with Gemini AI. Upload PDF, DOCX, or Image files for instant analysis.</p>
+</div>
+
+<div class="content-grid">
+  <div class="card no-hover">
+    <form id="upload-form" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="upload-zone" id="drop-zone">
+        <span class="material-symbols-outlined upload-icon">cloud_upload</span>
+        <h3>Click or drag files here</h3>
+        <p>Support for PDF, JPG, PNG and Word (max. 50MB)</p>
+        <div id="selected-file-name" style="display:none;margin-top:1rem;font-weight:600;color:var(--primary);"></div>
+        {{ form.file }}
+      </div>
+      {% if form.file.errors %}
+        {% for error in form.file.errors %}
+        <div class="alert alert-error" style="margin-top:1rem;">
+          <span class="material-symbols-outlined">error</span> {{ error }}
+        </div>
+        {% endfor %}
+      {% endif %}
+      <div style="margin-top:1.5rem;display:flex;justify-content:flex-end;">
+        <button type="submit" class="btn btn-primary" id="upload-submit">
+          <span class="material-symbols-outlined">analytics</span> Process Document
+        </button>
+      </div>
+    </form>
+
+    {% if result %}
+    <div style="margin-top:2rem;border-top:1px solid var(--outline-variant);padding-top:2rem;">
+      <div class="section-header">
+        <h3><span class="material-symbols-outlined">psychology</span> Gemini AI Analysis</h3>
+      </div>
+      <div class="ai-results card no-hover" style="margin-top:1rem;">
+        <div class="result-row">
+          <span class="result-label">Category</span>
+          <span class="result-value doc-category {{ result.document.category|lower }}">{{ result.document.get_category_display }}</span>
+        </div>
+        {% if result.document.confidence < 0.5 %}
+        <div class="alert alert-warning" style="margin: 0.5rem 0; font-size: 0.8rem; padding: 0.5rem 0.75rem;">
+          <span class="material-symbols-outlined" style="font-size: 1rem;">warning</span>
+          Low prediction confidence. Please verify the category.
+        </div>
+        {% endif %}
+        <div class="result-row" style="flex-direction:column;align-items:flex-start;">
+          <div style="display:flex;justify-content:space-between;width:100%;">
+            <span class="result-label">Confidence</span>
+            <span class="result-value">{{ result.document.confidence_percent }}</span>
+          </div>
+          <div class="confidence-bar"><div class="fill" id="confidence-fill" data-width="{{ result.document.confidence }}"></div></div>
+        </div>
+        {% if result.document.summary %}
+        <div class="result-row" style="flex-direction:column;align-items:flex-start;">
+          <span class="result-label">AI Summary</span>
+          <p style="margin-top:.5rem;font-size:.9rem;line-height:1.6;color:var(--on-surface-variant);">{{ result.document.summary }}</p>
+        </div>
+        {% endif %}
+        <div class="result-row" style="flex-direction:column;align-items:flex-start;border-bottom:none;">
+          <span class="result-label">Extracted Tags</span>
+          <div class="tags-container">
+            {% for tag in result.document.tags %}<span class="tag-chip">{{ tag }}</span>{% empty %}
+            <p style="font-size:.85rem;color:var(--outline);">No tags identified.</p>{% endfor %}
+          </div>
+        </div>
+        <div style="margin-top:1rem;">
+          <span class="result-label">Text Preview</span>
+          <div class="text-preview" style="margin-top:.5rem;">{{ result.text_preview }}</div>
+        </div>
+        <div style="margin-top:1.5rem;display:flex;gap:1rem;">
+          <a href="{% url 'document_detail' result.document.pk %}" class="btn btn-primary btn-sm">Full Analysis</a>
+          <a href="{% url 'upload' %}" class="btn btn-outline btn-sm">Process Another</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card no-hover">
+      <h3 style="margin-bottom:1rem;">Recently Processed</h3>
+      <div class="doc-list">
+        {% for doc in recent_uploads %}
+        <a href="{% url 'document_detail' doc.pk %}" class="doc-item" style="padding:.65rem .75rem;">
+          <div class="doc-info">
+            <div class="doc-name" style="font-size:.85rem;">{{ doc.original_name }}</div>
+            <div class="doc-meta">{{ doc.uploaded_at|timesince }} ago · {{ doc.file_size_display }}</div>
+          </div>
+        </a>
+        {% empty %}
+        <p style="font-size:.85rem;color:var(--outline);">No documents yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const fill = document.getElementById('confidence-fill');
+  if (fill) setTimeout(() => { fill.style.width = (fill.getAttribute('data-width') * 100) + '%'; }, 300);
+});
+</script>
+{% endblock %}
